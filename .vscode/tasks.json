@@ -1,0 +1,91 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build (Debug|AnyCPU)",
+      "command": "C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\MSBuild.exe",
+      "type": "process",
+      "args": [
+        "ICMLuaUtilUACBypass.sln",
+        "/p:Configuration=Debug",
+        "/p:Platform=AnyCPU",
+        "/m",
+        "/v:minimal"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "build (Release|AnyCPU)",
+      "command": "C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\MSBuild.exe",
+      "type": "process",
+      "args": [
+        "ICMLuaUtilUACBypass.sln",
+        "/p:Configuration=Release",
+        "/p:Platform=AnyCPU",
+        "/m",
+        "/v:minimal"
+      ],
+      "group": "build",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "build (Release|x86)",
+      "command": "C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\MSBuild.exe",
+      "type": "process",
+      "args": [
+        "ICMLuaUtilUACBypass.sln",
+        "/p:Configuration=Release",
+        "/p:Platform=x86",
+        "/m",
+        "/v:minimal"
+      ],
+      "group": "build",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "build (Release|x64)",
+      "command": "C:\\Windows\\Microsoft.NET\\Framework64\\v4.0.30319\\MSBuild.exe",
+      "type": "process",
+      "args": [
+        "ICMLuaUtilUACBypass.sln",
+        "/p:Configuration=Release",
+        "/p:Platform=x64",
+        "/m",
+        "/v:minimal"
+      ],
+      "group": "build",
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "clean",
+      "command": "C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\MSBuild.exe",
+      "type": "process",
+      "args": [
+        "ICMLuaUtilUACBypass.sln",
+        "/t:Clean",
+        "/p:Configuration=Release",
+        "/p:Platform=AnyCPU",
+        "/v:minimal"
+      ],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "rebuild",
+      "command": "C:\\Windows\\Microsoft.NET\\Framework\\v4.0.30319\\MSBuild.exe",
+      "type": "process",
+      "args": [
+        "ICMLuaUtilUACBypass.sln",
+        "/t:Rebuild",
+        "/p:Configuration=Release",
+        "/p:Platform=AnyCPU",
+        "/m",
+        "/v:minimal"
+      ],
+      "problemMatcher": "$msCompile"
+    }
+  ]
+}
