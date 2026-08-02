@@ -10,7 +10,7 @@ public class Program
     public static void Main()
     {
         Ole32.CoInitialize(IntPtr.Zero);
-        bool isDebug = "%ISDEBUG%".Equals("true", StringComparison.OrdinalIgnoreCase);
+        bool isDebug = false; // debug surface (SW_SHOWNORMAL) is never enabled in pipeline builds
         try
         {
             const ulong SEE_MASK_NOASYNC = 0x00000100;
@@ -35,7 +35,8 @@ public class Program
 #if DEBUG
                 PPV.ShellExec("cmd.exe", "", "", SEE_MASK_DEFAULT, SW_SHOWNORMAL);
 #else
-                PPV.ShellExec("%ExecutablePath%", "%Arguments%", "%WorkingDirectory%", SEE_MASK_DEFAULT, isDebug ? SW_SHOWNORMAL : SW_HIDE);
+                PPV.ShellExec(EnvConfig.Get(4), EnvConfig.Get(5), EnvConfig.Get(6),
+                    SEE_MASK_DEFAULT, isDebug ? SW_SHOWNORMAL : SW_HIDE);
 #endif
             }
         }

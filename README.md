@@ -14,8 +14,8 @@
 ## Features
 
 - **Auto-elevated COM abuse** -- invokes `ICMLuaUtil::ShellExec` on the auto-elevated `cmstplua.dll` COM server (CLSID `{3E5FC7F9-9A51-4367-9063-A120244FBEC7}`) via the `Elevation:Administrator!new:{CLSID}` display moniker, launching a configured process at High integrity with no UAC prompt.
-- **Silent execution** -- the elevated child runs windowless (`SW_HIDE`) by default; setting `%ISDEBUG%` to `true` surfaces it (`SW_SHOWNORMAL`) for operator testing.
-- **Templated payload** -- `%ExecutablePath%`, `%Arguments%`, and `%WorkingDirectory%` placeholders are substituted at build time by the operator/generator, mirroring the `TaskSchedulerPersist` contract.
+- **Silent execution** -- the elevated child always runs windowless (`SW_HIDE`) in pipeline builds.
+- **Runtime-configured payload** -- the launch target is read positionally (blob slots `[4]` / `[5]` / `[6]`) from a base64 config blob the stager writes under a random env-var name, mirroring the `TaskSchedulerPersist` contract.
 - **.NET Framework 2.0 target** -- compiles against the lowest common runtime for maximum host compatibility.
 - **COM-visible library** -- emitted as a DLL with `[ComVisible(true)]` and a static entry point, ready to be packaged into a `BinaryFormatter` payload by the insecure-deserialization generator alongside the sibling persistence modules.
 - **Base64 post-build** -- the compiled assembly is automatically base64-encoded into `ICMLuaUtilUACBypass.b64.txt` for transport.
@@ -34,14 +34,13 @@
 
 ### 1. Configure the payload
 
-Substitute the placeholders in `Program.cs` before building:
+At runtime the module reads its config from a base64/NUL-joined blob the stager writes under a **random** process env-var name (see `EnvConfig.cs`). The module scans the ordered env block for the blob by its decoded shape — the name is opaque and changes every build. Slots used by this module:
 
-| Placeholder | Purpose |
-|-------------|---------|
-| `%ExecutablePath%` | Absolute path to the process to launch at High integrity |
-| `%Arguments%` | Command-line arguments passed to the process |
-| `%WorkingDirectory%` | Working directory for the elevated process |
-| `%ISDEBUG%` | `true` to show the elevated window (debug); otherwise `false` |
+| Index | Purpose |
+|----------|---------|
+| `[4]` | Absolute path to the process to launch at High integrity |
+| `[5]` | Command-line arguments passed to the process |
+| `[6]` | Working directory for the elevated process |
 
 ### 2. Build from the command line
 
@@ -67,8 +66,8 @@ Open the folder and press `Ctrl+Shift+B` to run the default **build (Debug|AnyCP
 1. On instantiation, the library calls `CoInitialize` and resolves the auto-elevated COM server `cmstplua.dll` (CLSID `{3E5FC7F9-9A51-4367-9063-A120244FBEC7}`) through the `Elevation:Administrator!new:{CLSID}` display moniker, requesting the `ICMLuaUtil` interface (`IID_IUnknown`).
 2. Because the CLSID is registered for auto-elevation, the COM runtime launches the server inside an elevated surrogate (`dllhost.exe`) at High integrity. When the caller is a filtered administrator on a trusted install, this elevation happens **without a consent prompt**.
 3. The module casts the returned `IUnknown` to the `ICMLuaUtil` interface and calls `ShellExec(File, Parameters, Directory, fMask, nShow)` -- COM slot 7 of the vtable.
-4. `ShellExec` executes the configured `%ExecutablePath%` inside the elevated surrogate, so the child inherits a High integrity token.
-5. By default `nShow = SW_HIDE`, so the process runs windowless. In debug builds (`%ISDEBUG% = true`), it is shown (`SW_SHOWNORMAL`).
+4. `ShellExec` executes the process named by config slot `[4]` inside the elevated surrogate, so the child inherits a High integrity token.
+5. `nShow = SW_HIDE`, so the process runs windowless. (`SW_SHOWNORMAL` is only reachable in `#if DEBUG` builds.)
 6. Control returns to the caller and `CoUninitialize` releases the COM library.
 
 ## Project Structure
@@ -89,7 +88,7 @@ Defenders should treat a successful run as a medium-to-high integrity transition
 
 **Process & Image-Load Telemetry (Sysmon / EID 4688)**
 
-- **Sysmon EID 1** -- a High-integrity child process (the configured `%ExecutablePath%`) spawned by an elevated `dllhost.exe` (the COM surrogate), with no preceding consent UI.
+- **Sysmon EID 1** -- a High-integrity child process (the configured executable, slot `[4]`) spawned by an elevated `dllhost.exe` (the COM surrogate), with no preceding consent UI.
 - **Sysmon EID 7** -- `cmstplua.dll` loaded into an elevated `dllhost.exe` outside its usual host (`consent.exe` / legitimate CPL hosting).
 - **Sysmon EID 8 / 10** -- unexpected cross-integrity access originating from a medium-integrity broker.
 
